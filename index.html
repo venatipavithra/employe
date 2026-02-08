@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management App</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 0; }
+        .navbar { background-color: #343a40; color: white; padding: 10px 20px; display: flex; align-items: center; }
+        .navbar h2 { margin: 0; flex: 1; }
+        .navbar a { color: white; text-decoration: none; margin-left: 20px; font-weight: bold; }
+        .navbar a:hover { text-decoration: underline; }
+        .container { max-width: 800px; margin: 40px auto; background-color: white; padding: 20px; border-radius: 5px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        table th, table td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
+        table th { background-color: #f1f1f1; }
+        .btn { padding: 6px 12px; border: none; border-radius: 3px; cursor: pointer; color: white; }
+        .btn-add { background-color: #007bff; margin-bottom: 10px; }
+        .btn-update { background-color: #17a2b8; }
+        .btn-delete { background-color: #dc3545; }
+        .btn-save { background-color: #28a745; }
+        .btn-cancel { background-color: #6c757d; }
+        form label { display: block; margin-top: 10px; font-weight: bold; }
+        form input { width: 100%; padding: 8px; margin-top: 5px; margin-bottom: 15px; border-radius: 3px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>Employee Management App</h2>
+        <a href="#employees">Employees</a>
+        <a href="#add-employee">Add Employee</a>
+    </div>
+
+    <div class="container" id="employees">
+        <h3>Employees List</h3>
+        <button class="btn btn-add" onclick="showAddForm()">Add Employee</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Firstname</th>
+                    <th>Lastname</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTable"></tbody>
+        </table>
+    </div>
+
+    <div class="container" id="add-employee" style="display:none;">
+        <h3 id="formTitle">Add Employee</h3>
+        <form id="employeeForm" onsubmit="saveEmployee(event)">
+            <input type="hidden" id="empId">
+            <label for="firstName">First Name:</label>
+            <input type="text" id="firstName" required>
+            <label for="lastName">Last Name:</label>
+            <input type="text" id="lastName" required>
+            <label for="email">Email Id:</label>
+            <input type="email" id="email" required>
+            <button class="btn btn-save" type="submit">Save</button>
+            <button class="btn btn-cancel" type="button" onclick="cancelForm()">Cancel</button>
+        </form>
+    </div>
+
+    <script>
+        function showAddForm() {
+            document.getElementById('add-employee').style.display = 'block';
+            document.getElementById('employees').style.display = 'none';
+            document.getElementById('formTitle').innerText = 'Add Employee';
+            document.getElementById('employeeForm').reset();
+            document.getElementById('empId').value = "";
+        }
+
+        function cancelForm() {
+            document.getElementById('add-employee').style.display = 'none';
+            document.getElementById('employees').style.display = 'block';
+        }
+
+        function saveEmployee(event) {
+            event.preventDefault();
+            const id = document.getElementById('empId').value;
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const email = document.getElementById('email').value;
+
+            fetch('employee.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `action=save&id=${id}&firstName=${firstName}&lastName=${lastName}&email=${email}`
+            })
+            .then(res => res.text())
+            .then(data => {
+                alert(data);
+                loadEmployees();
+                cancelForm();
+            });
+        }
+
+        function deleteEmployee(id) {
+            if (confirm("Are you sure you want to delete this employee?")) {
+                fetch('employee.php', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: `action=delete&id=${id}`
+                })
+                .then(res => res.text())
+                .then(data => {
+                    alert(data);
+                    loadEmployees();
+                });
+            }
+        }
+
+        function editEmployee(id, firstname, lastname, email) {
+            document.getElementById('empId').value = id;
+            document.getElementById('firstName').value = firstname;
+            document.getElementById('lastName').value = lastname;
+            document.getElementById('email').value = email;
+
+            document.getElementById('add-employee').style.display = 'block';
+            document.getElementById('employees').style.display = 'none';
+            document.getElementById('formTitle').innerText = 'Update Employee';
+        }
+
+        function loadEmployees() {
+            fetch('employee.php?action=list')
+                .then(res => res.json())
+                .then(data => {
+                    const table = document.getElementById('employeeTable');
+                    table.innerHTML = "";
+                    data.forEach(emp => {
+                        const row = table.insertRow();
+                        row.insertCell(0).innerText = emp.id;
+                        row.insertCell(1).innerText = emp.firstname;
+                        row.insertCell(2).innerText = emp.lastname;
+                        row.insertCell(3).innerText = emp.email;
+                        row.insertCell(4).innerHTML = `
+                            <button class="btn btn-update" onclick="editEmployee(${emp.id}, '${emp.firstname}', '${emp.lastname}', '${emp.email}')">Update</button>
+                            <button class="btn btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
+                        `;
+                    });
+                });
+        }
+
+        window.onload = loadEmployees;
+    </script>
+</body>
+</html>
